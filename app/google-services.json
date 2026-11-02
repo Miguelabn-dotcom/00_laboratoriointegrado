@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "732943990077",
+    "project_id": "computacaomovelupca",
+    "storage_bucket": "computacaomovelupca.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:732943990077:android:efffbaae64446478e51954",
+        "android_client_info": {
+          "package_name": "com.example.a00_projeto"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCs3wx07Kj65bFnEiwUWe5u8oMAcNUbPfA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
