@@ -1,9 +1,7 @@
 package com.example.a00_projeto
 
-import android.R
-import android.R.attr.shape
-import android.R.attr.top
 import android.util.Patterns
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,8 +11,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Key
@@ -40,34 +40,50 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.a00_projeto.ui.theme._00_projetoTheme
+import com.google.firebase.auth.FirebaseAuth
 
 @Composable
-fun Registo(modifier:Modifier = Modifier) {
+fun EcraRegisto(
+    registoComSucesso: () -> Unit,
+    irParaLogin: () -> Unit,
+    modifier:Modifier = Modifier) {
+
+    val context = LocalContext.current
+    val isPreview = LocalInspectionMode.current
+    val auth = remember {
+        if (!isPreview) FirebaseAuth.getInstance() else null
+    }
+
+    var nome by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+
+    var nomeErrado by remember { mutableStateOf<String?>(null) }
+    var emailErrado by remember { mutableStateOf<String?>(null) }//bugs devido à rotação da tela
+    var passwordErrada by remember { mutableStateOf<String?>(null) }
+    var confirmPasswordErrada by remember { mutableStateOf<String?>(null) }
+
+    var passwordVisivel by remember { mutableStateOf(false) }
+    var confirmPasswordVisivel by remember { mutableStateOf(false) }
+
     var mostrarpopup by remember { mutableStateOf(false) }
-    var nome by rememberSaveable { mutableStateOf("") }
-    var email by rememberSaveable { mutableStateOf("") }
-    var password by rememberSaveable { mutableStateOf("") }
-    var confirmPassword by rememberSaveable { mutableStateOf("") }
-
-    var nomeErrado by rememberSaveable { mutableStateOf<String?>(null) }
-    var emailErrado by rememberSaveable { mutableStateOf<String?>(null) }//bugs devido à rotação da tela
-    var passwordErrada by rememberSaveable { mutableStateOf<String?>(null) }
-    var confirmPasswordErrada by rememberSaveable { mutableStateOf<String?>(null) }
-
-    var passwordVisivel by rememberSaveable { mutableStateOf(false) }
-    var confirmPasswordVisivel by rememberSaveable { mutableStateOf(false) }
+    var acarregar by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier.fillMaxSize(),//preenchimento da coluna
         horizontalAlignment = Alignment.CenterHorizontally,//alinhamento horizontal
         verticalArrangement = Arrangement.Center//alinhamento vertical
     ) {
-        Surface(//criar o sombreado da imagem
+        Surface(//criar o icone da imagem
                 modifier = Modifier.size(80.dp),
                 color = MaterialTheme.colorScheme.primaryContainer,
                 shape = CircleShape
@@ -97,10 +113,11 @@ fun Registo(modifier:Modifier = Modifier) {
         )
         Spacer(modifier = Modifier.height(16.dp))
 
-//componente do Material 3 que desenha um “cartão” com sombra
+// desenha um “cartão” com sombra
         ElevatedCard(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             colors = CardDefaults.elevatedCardColors(
                 containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
@@ -115,15 +132,14 @@ fun Registo(modifier:Modifier = Modifier) {
                     value = nome,
                     onValueChange = {
                         nome = it
-                        nomeErrado = if (it.isNotEmpty() && it.length < 3) "O nome deve ter pelo menos 3 caracteres"
+                        nomeErrado = if (it.trim().length < 3) "O nome deve ter pelo menos 3 caracteres"//para igonorar os espaços trim
                         else null
                                     },
                     label = { Text("Nome")},
                     isError = nomeErrado != null,//boarda vermelha
                     supportingText = { if (nomeErrado != null) Text(nomeErrado!!) },//o texto pequeno por baixo do campo. Só desenha algo quando há erro.
                     leadingIcon = {
-                        Icon(imageVector = Icons.Default.Person, contentDescription = null)
-                    },
+                        Icon(imageVector = Icons.Default.Person, contentDescription = null)},
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.medium//criar um canto arredondado
                 )
@@ -200,6 +216,7 @@ fun Registo(modifier:Modifier = Modifier) {
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Button(
+                    enabled = !acarregar,
                     onClick = {
                         //validar os dados
                         nomeErrado = if (nome.isEmpty() || nome.length < 3) "O nome deve ter pelo menos 3 caracteres" else null
@@ -210,7 +227,15 @@ fun Registo(modifier:Modifier = Modifier) {
                         val dadosValidos = nomeErrado == null && emailErrado == null && passwordErrada == null && confirmPasswordErrada == null
 
                         if (dadosValidos) {
-                            mostrarpopup = true
+                            //criar conta no firebase
+                            FirebaseAuth.getInstance()
+                                .createUserWithEmailAndPassword(email, password)
+                                .addOnSuccessListener {
+                                    mostrarpopup = true //mostrar popup
+                                }
+                                .addOnFailureListener {
+                                    erro -> Toast.makeText(context, "Erro: ${erro.message}", Toast.LENGTH_LONG).show()
+                                }
                         }
 
                     },
@@ -224,7 +249,7 @@ fun Registo(modifier:Modifier = Modifier) {
             }
         }
         Spacer(modifier = Modifier.height(16.dp))
-        TextButton(onClick = {}) {
+        TextButton(onClick = irParaLogin) {
             Text(text = "Já tenho uma conta! Entrar")
         }
 
@@ -232,12 +257,13 @@ fun Registo(modifier:Modifier = Modifier) {
 
     if (mostrarpopup) {
         AlertDialog(
-            onDismissRequest = { mostrarpopup = false },
+            onDismissRequest = { mostrarpopup = false},
             title = { Text(text = "Conta Criada") },
             text = { Text(text = "A sua conta foi criada com sucesso!") },
             confirmButton = {
                 TextButton(
-                    onClick = { mostrarpopup = false }
+                    onClick = { mostrarpopup = false
+                    registoComSucesso()}
 
                 ) {
                     Text(text = "OK")
@@ -249,8 +275,13 @@ fun Registo(modifier:Modifier = Modifier) {
 
 
 
-@Preview (showBackground = true)
+@Preview(showBackground = true)
 @Composable
-fun RegistoPreview(){
-    Registo()
+fun RegisterScreenPreview() {
+    _00_projetoTheme {
+        EcraRegisto(
+            registoComSucesso = {},
+            irParaLogin = {}
+        )
+    }
 }
