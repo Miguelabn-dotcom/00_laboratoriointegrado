@@ -57,14 +57,14 @@ fun EcraLogin(
     val auth = remember {
         if(!preview) FirebaseAuth.getInstance() else null }
 
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf("") }
+    var password by rememberSaveable { mutableStateOf("") }
 
-    var emailErrado by remember { mutableStateOf<String?>(null) }
-    var passwordErrada by remember { mutableStateOf<String?>(null) }
+    var emailErrado by rememberSaveable() { mutableStateOf<String?>(null) }
+    var passwordErrada by rememberSaveable() { mutableStateOf<String?>(null) }
     var erroFireBase by remember { mutableStateOf<String?>(null) }
 
-    var passwordVisivel by remember { mutableStateOf(false) }
+    var passwordVisivel by rememberSaveable() { mutableStateOf(false) }
     var acarregar by remember { mutableStateOf(false) }
 
     Column(
@@ -101,7 +101,7 @@ fun EcraLogin(
         )
         Spacer(modifier = Modifier.height(16.dp))
 
-//componente do Material 3 que desenha um “cartão” com sombra
+// desenha um “cartão” com sombra
         ElevatedCard(
             modifier = Modifier
                 .fillMaxWidth()
@@ -140,9 +140,8 @@ fun EcraLogin(
                     onValueChange = {
                         password = it
                         passwordErrada = if (password.isNotEmpty() && it.length < 8)
-                            "A password deve ter pelo menos 8 caracteres" else null
-                    },
-                    label = { Text("Senha") },
+                            "A password deve ter pelo menos 8 caracteres" else null},
+                    label = { Text("Senha")},
                     leadingIcon = {
                         Icon(imageVector = Icons.Default.Key, contentDescription = null)
                     },
@@ -157,6 +156,8 @@ fun EcraLogin(
                     },
                     visualTransformation = if (passwordVisivel) VisualTransformation.None else PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    isError = passwordErrada != null,
+                    supportingText = { if (passwordErrada != null) Text(passwordErrada!!) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.medium
                 )

@@ -62,20 +62,20 @@ fun EcraRegisto(
         if (!isPreview) FirebaseAuth.getInstance() else null
     }
 
-    var nome by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var confirmPassword by remember { mutableStateOf("") }
+    var nome by rememberSaveable { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf("") }
+    var password by rememberSaveable { mutableStateOf("") }
+    var confirmPassword by rememberSaveable { mutableStateOf("") }
 
-    var nomeErrado by remember { mutableStateOf<String?>(null) }
-    var emailErrado by remember { mutableStateOf<String?>(null) }//bugs devido à rotação da tela
-    var passwordErrada by remember { mutableStateOf<String?>(null) }
-    var confirmPasswordErrada by remember { mutableStateOf<String?>(null) }
+    var nomeErrado by rememberSaveable { mutableStateOf<String?>(null) }
+    var emailErrado by rememberSaveable { mutableStateOf<String?>(null) }//bugs devido à rotação da tela
+    var passwordErrada by rememberSaveable { mutableStateOf<String?>(null) }
+    var confirmPasswordErrada by rememberSaveable { mutableStateOf<String?>(null) }
 
-    var passwordVisivel by remember { mutableStateOf(false) }
-    var confirmPasswordVisivel by remember { mutableStateOf(false) }
+    var passwordVisivel by rememberSaveable { mutableStateOf(false) }
+    var confirmPasswordVisivel by rememberSaveable { mutableStateOf(false) }
 
-    var mostrarpopup by remember { mutableStateOf(false) }
+    var mostrarpopup by rememberSaveable { mutableStateOf(false) }
     var acarregar by remember { mutableStateOf(false) }
 
     Column(
@@ -164,8 +164,13 @@ fun EcraRegisto(
                     onValueChange = {
                         password = it
                         passwordErrada = if (password.isNotEmpty() && it.length < 8)
-                            "A password deve ter pelo menos 8 caracteres" else null},
-                    label = { Text("Senha")},
+                            "A password deve ter pelo menos 8 caracteres" else null
+                        confirmPasswordErrada =
+                            if (confirmPassword.isNotEmpty() && confirmPassword != password) {
+                                "As passwords não coincidem"
+                            } else null
+                    },
+                    label = { Text("Password")},
                     leadingIcon = {
                         Icon(imageVector = Icons.Default.Key, contentDescription = null)
                     },
@@ -190,7 +195,7 @@ fun EcraRegisto(
                     onValueChange = {
                         confirmPassword = it
                                     //confirmar palavra se for diferente da anterior
-                        confirmPasswordErrada = if (confirmPassword.isNotEmpty() && it != password)
+                        confirmPasswordErrada = if (confirmPassword.isNotEmpty() && confirmPassword != password)
                                     "As passwords não coincidem" else null
                                     },
                     label = { Text("Confirmar Senha")},
@@ -226,15 +231,17 @@ fun EcraRegisto(
 
                         val dadosValidos = nomeErrado == null && emailErrado == null && passwordErrada == null && confirmPasswordErrada == null
 
-                        if (dadosValidos) {
+                        if (dadosValidos && auth != null) {
+                            acarregar = true
                             //criar conta no firebase
-                            FirebaseAuth.getInstance()
-                                .createUserWithEmailAndPassword(email, password)
+                            auth.createUserWithEmailAndPassword(email, password)
                                 .addOnSuccessListener {
+                                    acarregar = false
                                     mostrarpopup = true //mostrar popup
                                 }
-                                .addOnFailureListener {
-                                    erro -> Toast.makeText(context, "Erro: ${erro.message}", Toast.LENGTH_LONG).show()
+                                .addOnFailureListener { erro ->
+                                    acarregar = false
+                                    Toast.makeText(context, "Erro: ${erro.message}", Toast.LENGTH_LONG).show()
                                 }
                         }
 

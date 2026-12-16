@@ -12,8 +12,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.navigation.activity
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -27,7 +25,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             _00_projetoTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    app(modifier = Modifier.padding(innerPadding),)
+                    App(modifier = Modifier.padding(innerPadding),)
 
                 }
             }
@@ -37,7 +35,7 @@ class MainActivity : ComponentActivity() {
 
 //projetar as rotas
 @Composable
-fun app(modifier: Modifier = Modifier){
+fun App(modifier: Modifier = Modifier){
 
     val navController = rememberNavController()
     val auth = remember { FirebaseAuth.getInstance() }
@@ -45,10 +43,10 @@ fun app(modifier: Modifier = Modifier){
     val activity = LocalActivity.current as Activity
 
     //se tiver conta ativa no firebase
-    val rotaInicial = if (auth.currentUser != null) "home" else "inicio"
+    val iniciacao = if (auth.currentUser != null) "home" else "inicio"
 
     //mudança das rotas
-    NavHost(navController = navController, startDestination = "inicio", modifier = modifier){
+    NavHost(navController = navController, startDestination = iniciacao, modifier = modifier){
 
         composable(route = "inicio"){
             EcraInicial(
@@ -80,7 +78,7 @@ fun app(modifier: Modifier = Modifier){
             EcraHome(
                 terminarSessao = {
                     auth.signOut() //terminaseção no firebase
-                    navController.navigate("login"){
+                    navController.navigate("inicio"){
                         popUpTo(0) { inclusive = true }
 
                     }
