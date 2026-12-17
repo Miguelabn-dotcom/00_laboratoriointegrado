@@ -49,6 +49,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.a00_projeto.ui.theme._00_projetoTheme
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 
 @Composable
 fun EcraRegisto(
@@ -84,21 +85,21 @@ fun EcraRegisto(
         verticalArrangement = Arrangement.Center//alinhamento vertical
     ) {
         Surface(//criar o icone da imagem
-                modifier = Modifier.size(80.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                shape = CircleShape
-            ){
+            modifier = Modifier.size(80.dp),
+            color = MaterialTheme.colorScheme.primaryContainer,
+            shape = CircleShape
+        ) {
             Box(
                 contentAlignment = Alignment.Center
-            ){
-                    Icon(
-                        imageVector = Icons.Default.Person,
-                        contentDescription = null,
-                        modifier = Modifier.size(50.dp),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Person,
+                    contentDescription = null,
+                    modifier = Modifier.size(50.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
             }
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -126,20 +127,22 @@ fun EcraRegisto(
         ) {
             Column( //alinha em coluna
                 modifier = Modifier
-                .padding(24.dp) //cria espaçamento laterial x e y
+                    .padding(24.dp) //cria espaçamento laterial x e y
             ) {
                 OutlinedTextField(
                     value = nome,
                     onValueChange = {
                         nome = it
-                        nomeErrado = if (it.trim().length < 3) "O nome deve ter pelo menos 3 caracteres"//para igonorar os espaços trim
-                        else null
-                                    },
-                    label = { Text("Nome")},
+                        nomeErrado =
+                            if (it.trim().length < 3) "O nome deve ter pelo menos 3 caracteres"//para igonorar os espaços trim
+                            else null
+                    },
+                    label = { Text("Nome") },
                     isError = nomeErrado != null,//boarda vermelha
                     supportingText = { if (nomeErrado != null) Text(nomeErrado!!) },//o texto pequeno por baixo do campo. Só desenha algo quando há erro.
                     leadingIcon = {
-                        Icon(imageVector = Icons.Default.Person, contentDescription = null)},
+                        Icon(imageVector = Icons.Default.Person, contentDescription = null)
+                    },
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.medium//criar um canto arredondado
                 )
@@ -148,9 +151,12 @@ fun EcraRegisto(
                     onValueChange = {
                         email = it.filterNot { it.isWhitespace() }//remover espaços em branco
                         emailErrado =
-                            if (email.isNotEmpty() && !Patterns.EMAIL_ADDRESS.matcher(email).matches()) "O email não é válido"
-                            else null},
-                    label = { Text("Email")},
+                            if (email.isNotEmpty() && !Patterns.EMAIL_ADDRESS.matcher(email)
+                                    .matches()
+                            ) "O email não é válido"
+                            else null
+                    },
+                    label = { Text("Email") },
                     isError = emailErrado != null,
                     supportingText = { if (emailErrado != null) Text(emailErrado!!) },
                     leadingIcon = {
@@ -170,7 +176,7 @@ fun EcraRegisto(
                                 "As passwords não coincidem"
                             } else null
                     },
-                    label = { Text("Password")},
+                    label = { Text("Password") },
                     leadingIcon = {
                         Icon(imageVector = Icons.Default.Key, contentDescription = null)
                     },
@@ -194,11 +200,12 @@ fun EcraRegisto(
                     value = confirmPassword,
                     onValueChange = {
                         confirmPassword = it
-                                    //confirmar palavra se for diferente da anterior
-                        confirmPasswordErrada = if (confirmPassword.isNotEmpty() && confirmPassword != password)
-                                    "As passwords não coincidem" else null
-                                    },
-                    label = { Text("Confirmar Senha")},
+                        //confirmar palavra se for diferente da anterior
+                        confirmPasswordErrada =
+                            if (confirmPassword.isNotEmpty() && confirmPassword != password)
+                                "As passwords não coincidem" else null
+                    },
+                    label = { Text("Confirmar Senha") },
                     leadingIcon = {
                         Icon(imageVector = Icons.Default.Key, contentDescription = null)
                     },
@@ -223,61 +230,103 @@ fun EcraRegisto(
                 Button(
                     enabled = !acarregar,
                     onClick = {
-                        //validar os dados
-                        nomeErrado = if (nome.isEmpty() || nome.length < 3) "O nome deve ter pelo menos 3 caracteres" else null
-                        emailErrado = if (email.isEmpty() || !Patterns.EMAIL_ADDRESS.matcher(email).matches()) "O email não é válido" else null
-                        passwordErrada = if (password.isEmpty() || password.length < 8) "A password deve ter pelo menos 8 caracteres" else null
-                        confirmPasswordErrada = if (confirmPassword.isEmpty() || confirmPassword != password) "As passwords não coincidem" else null
+                        // validar os dados
+                        nomeErrado =
+                            if (nome.trim().length < 3) "O nome deve ter pelo menos 3 caracteres" else null
+                        emailErrado = if (email.isEmpty() || !Patterns.EMAIL_ADDRESS.matcher(email)
+                                .matches()
+                        ) "O email não é válido" else null
+                        passwordErrada =
+                            if (password.isEmpty() || password.length < 8) "A password deve ter pelo menos 8 caracteres" else null
+                        confirmPasswordErrada =
+                            if (confirmPassword.isEmpty() || confirmPassword != password) "As passwords não coincidem" else null
 
-                        val dadosValidos = nomeErrado == null && emailErrado == null && passwordErrada == null && confirmPasswordErrada == null
+                        val dadosValidos =
+                            nomeErrado == null && emailErrado == null && passwordErrada == null && confirmPasswordErrada == null
 
                         if (dadosValidos && auth != null) {
                             acarregar = true
-                            //criar conta no firebase
+                            // criar conta no firebase
                             auth.createUserWithEmailAndPassword(email, password)
-                                .addOnSuccessListener {
-                                    acarregar = false
-                                    mostrarpopup = true //mostrar popup
+                                .addOnSuccessListener { resultado ->
+                                    val uid = resultado.user?.uid
+                                    if (uid == null) {
+                                        acarregar = false
+                                        return@addOnSuccessListener
+                                    }
+
+                                    val novoUtilizador = mapOf(
+                                        "id" to uid,
+                                        "nome" to nome.trim(),
+                                        "email" to email,
+                                        "funcao" to "Sem função",
+                                        "ocupado" to false
+                                    )
+
+                                    FirebaseFirestore.getInstance()
+                                        .collection("users")
+                                        .document(uid)
+                                        .set(novoUtilizador)
+                                        .addOnSuccessListener {
+                                            acarregar = false
+                                            mostrarpopup = true
+                                        }
+                                        .addOnFailureListener { erro ->
+                                            acarregar = false
+                                            Toast.makeText(
+                                                context,
+                                                "Erro ao guardar dados: ${erro.message}",
+                                                Toast.LENGTH_LONG
+                                            ).show()
+                                        }
                                 }
                                 .addOnFailureListener { erro ->
                                     acarregar = false
-                                    Toast.makeText(context, "Erro: ${erro.message}", Toast.LENGTH_LONG).show()
+                                    Toast.makeText(
+                                        context,
+                                        "Erro ao criar conta: ${erro.message}",
+                                        Toast.LENGTH_LONG
+                                    ).show()
                                 }
                         }
-
                     },
                     modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(40.dp),
+                        .fillMaxWidth()
+                        .height(40.dp),
                     shape = MaterialTheme.shapes.medium
-                    ){
-                    Text(text = "Criar Conta")
-                }
-            }
-        }
-        Spacer(modifier = Modifier.height(16.dp))
-        TextButton(onClick = irParaLogin) {
-            Text(text = "Já tenho uma conta! Entrar")
-        }
-
-    }
-
-    if (mostrarpopup) {
-        AlertDialog(
-            onDismissRequest = { mostrarpopup = false},
-            title = { Text(text = "Conta Criada") },
-            text = { Text(text = "A sua conta foi criada com sucesso!") },
-            confirmButton = {
-                TextButton(
-                    onClick = { mostrarpopup = false
-                    registoComSucesso()}
-
                 ) {
-                    Text(text = "OK")
+                    Text(text = if (acarregar) "A criar conta..." else "Criar Conta")
                 }
-            }
-        )}
 
+
+                Spacer(modifier = Modifier.height(16.dp))
+                TextButton(onClick = irParaLogin) {
+                    Text(text = "Já tenho uma conta! Entrar")
+                }
+
+            }
+
+            if (mostrarpopup) {
+                AlertDialog(
+                    onDismissRequest = { mostrarpopup = false },
+                    title = { Text(text = "Conta Criada") },
+                    text = { Text(text = "A sua conta foi criada com sucesso!") },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                mostrarpopup = false
+                                registoComSucesso()
+                            }
+
+                        ) {
+                            Text(text = "OK")
+                        }
+                    }
+                )
+            }
+
+        }
+    }
 }
 
 

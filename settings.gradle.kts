@@ -22,6 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "00_projeto"
+rootProject.name = "00_labint_26"
 include(":app")
  
